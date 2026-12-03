@@ -1,4 +1,12 @@
+using StayholmAirbnb.Services.Abstract;
+using StayholmAirbnb.Services.Concrete;
+using StayholmAirbnb.Settings;
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<DatabaseSettings>(builder.Configuration.GetSection("DatabaseSettingsKey"));
+builder.Services.AddAutoMapper(typeof(Program));
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
