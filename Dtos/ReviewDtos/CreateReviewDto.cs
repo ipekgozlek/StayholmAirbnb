@@ -9,6 +9,7 @@
         public string Comment { get; set; }
         public int Rating { get; set; }
         public DateTime CreatedDate { get; set; }
-        public bool IsApproved { get; set; }
+    
+        public string Status { get; set; }
     }
 }
