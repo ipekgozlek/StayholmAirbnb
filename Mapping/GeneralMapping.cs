@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using StayholmAirbnb.Dtos.CategoryDtos;
+using StayholmAirbnb.Dtos.ReservationDtos;
 using StayholmAirbnb.Dtos.ReviewDtos;
 using StayholmAirbnb.Entities;
 
@@ -18,6 +19,12 @@ namespace StayholmAirbnb.Mapping
             CreateMap<Review, UpdateReviewDto>().ReverseMap();
             CreateMap<Review, ResultReviewDto>().ReverseMap();
             CreateMap<Review, GetByIdReviewDto>().ReverseMap();
+
+            CreateMap<Reservation, CreateReservationDto>().ReverseMap();
+            CreateMap<Reservation, UpdateReservationDto>().ReverseMap();
+            CreateMap<Reservation, ResultReservationDto>().ReverseMap();
+            CreateMap<Reservation, GetReservationByIdDto>().ReverseMap();
+
         }
     }
 }
