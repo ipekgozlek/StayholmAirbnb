@@ -1,7 +1,12 @@
-﻿namespace StayholmAirbnb.Entities
+﻿using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
+
+namespace StayholmAirbnb.Entities
 {
     public class House
     {
+        [BsonId]
+        [BsonRepresentation(BsonType.ObjectId)]
         public string HouseId { get; set; }
 
         public string Title { get; set; }

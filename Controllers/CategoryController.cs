@@ -25,13 +25,16 @@ namespace StayholmAirbnb.Controllers
             await _categoryService.CreateCategoryAsync(createCategoryDto);
             return RedirectToAction("CategoryList");
         }
-
-
-
         public async Task<IActionResult> CategoryList()
         {
             var values = await _categoryService.GetAllCategoriesAsync();
             return View(values);
+        }
+        [HttpPost]
+        public async Task<IActionResult> DeleteCategory(string id)
+        {
+            await _categoryService.DeleteCategoryAsync(id);
+            return RedirectToAction("CategoryList");
         }
     }
 }
