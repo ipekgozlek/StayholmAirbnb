@@ -391,13 +391,8 @@
             </div>
         </section>
 
-      
-            <form asp-action="UpdateCategory" method="post">
-
-                <input type="hidden" asp-for="CategoryId" />
-                <input asp-for="CategoryName" />
-                <button type="submit">Güncelle</button>
-          
+        <form asp-action="UpdateCategory" method="post" id="categoryForm" novalidate>
+            <input type="hidden" asp-for="CategoryId" />
             <div class="create-grid">
 
                 <!-- Sol: Form -->
