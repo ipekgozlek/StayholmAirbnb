@@ -1,0 +1,115 @@
+@model StayholmAirbnb.Dtos.AppUserDtos.CreateAppUserDto
+@{
+    ViewData["Title"] = "Yeni Misafir";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    // İlk açılışta Model null'dır: misafir varsayılan olarak Aktif gelir.
+    var isActive = Model?.IsActive ?? true;
+}
+
+<style>
+    .user-form { max-width: 860px }
+    .user-form .card__body { padding: 22px }
+    .user-form .card__footer { display: flex; justify-content: flex-end; gap: 10px }
+    .req { color: var(--c-red); margin-left: 2px }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c-faint) }
+    .dot--on { background: var(--c-green) }
+</style>
+
+<main class="admin__main" id="main">
+    <div class="container">
+
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><a asp-controller="Dashboard" asp-action="Index">Gösterge Paneli</a></li>
+                    <li><a asp-action="AppUserList">Misafirler</a></li>
+                    <li><span aria-current="page">Yeni Misafir</span></li>
+                </ol>
+                <h1 class="page-title">Yeni Misafir</h1>
+                <p class="page-subtitle">Kayıt tarihi kaydetme anında sunucu tarafından otomatik atanır.</p>
+            </div>
+            <div class="page-actions">
+                <a asp-action="AppUserList" class="btn btn--secondary">
+                    <svg class="icon icon-sm"><use href="#i-chevron-left" /></svg>Listeye Dön
+                </a>
+            </div>
+        </section>
+
+        <form asp-action="CreateAppUser" method="post" class="user-form">
+            <section class="card">
+                <div class="card__header">
+                    <h2 class="card__title">Misafir Bilgileri</h2>
+                </div>
+
+                <div class="card__body">
+                    <div asp-validation-summary="ModelOnly" class="alert alert--danger" style="margin-bottom:16px" role="alert"></div>
+
+                    <div class="form-grid">
+                        <div class="field">
+                            <label asp-for="Name" class="field__label">Ad<span class="req">*</span></label>
+                            <input asp-for="Name" class="input" maxlength="50" required autocomplete="off" />
+                            <span asp-validation-for="Name" class="field__error"></span>
+                        </div>
+
+                        <div class="field">
+                            <label asp-for="Surname" class="field__label">Soyad<span class="req">*</span></label>
+                            <input asp-for="Surname" class="input" maxlength="50" required autocomplete="off" />
+                            <span asp-validation-for="Surname" class="field__error"></span>
+                        </div>
+
+                        <div class="field">
+                            <label asp-for="Email" class="field__label">E-posta<span class="req">*</span></label>
+                            <input asp-for="Email" type="email" class="input" maxlength="120" required autocomplete="off" placeholder="ornek@mail.com" />
+                            <span asp-validation-for="Email" class="field__error"></span>
+                        </div>
+
+                        <div class="field">
+                            <label asp-for="PhoneNumber" class="field__label">Telefon</label>
+                            <input asp-for="PhoneNumber" type="tel" class="input" maxlength="20" autocomplete="off" placeholder="+46 70 123 45 67" />
+                            <span asp-validation-for="PhoneNumber" class="field__error"></span>
+                        </div>
+
+                        <div class="field">
+                            <label asp-for="Country" class="field__label">Ülke</label>
+                            <input asp-for="Country" class="input" maxlength="60" autocomplete="off" placeholder="Türkiye" />
+                        </div>
+
+                        <div class="field">
+                            <label asp-for="City" class="field__label">Şehir</label>
+                            <input asp-for="City" class="input" maxlength="60" autocomplete="off" placeholder="İstanbul" />
+                        </div>
+
+                        <div class="field span-2">
+                            <label asp-for="ProfileImageUrl" class="field__label">Profil Fotoğrafı (URL)</label>
+                            <input asp-for="ProfileImageUrl" type="url" class="input" autocomplete="off" placeholder="https://..." />
+                            <span class="field__hint">Boş bırakılırsa listede ad-soyad baş harfleri gösterilir.</span>
+                        </div>
+
+                        <div class="field span-2">
+                            <span class="field__label" id="statusLabel">Durum</span>
+                            <div class="segmented" role="radiogroup" aria-labelledby="statusLabel">
+                                <label>
+                                    <input type="radio" name="IsActive" value="true" checked="@isActive" />
+                                    <span><i class="dot dot--on"></i>Aktif</span>
+                                </label>
+                                <label>
+                                    <input type="radio" name="IsActive" value="false" checked="@(!isActive)" />
+                                    <span><i class="dot"></i>Pasif</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card__footer">
+                    <a asp-action="AppUserList" class="btn btn--secondary">İptal</a>
+                    <button type="submit" class="btn btn--primary">
+                        <svg class="icon icon-sm"><use href="#i-check" /></svg>Misafiri Kaydet
+                    </button>
+                </div>
+            </section>
+        </form>
+
+    </div>
+</main>
