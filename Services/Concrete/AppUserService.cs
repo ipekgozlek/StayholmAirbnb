@@ -25,6 +25,7 @@ namespace StayholmAirbnb.Services.Concrete
         public async Task CreateAppUserAsync(CreateAppUserDto createAppUserDto)
         {
             var value = _mapper.Map<AppUser>(createAppUserDto);
+            value.CreatedDate = DateTime.Now;
             await _appUserCollection.InsertOneAsync(value);
         }
 
@@ -49,11 +50,15 @@ namespace StayholmAirbnb.Services.Concrete
         {
 
             var update = Builders<AppUser>.Update
-       .Set(x => x.Name, updateAppUserDto.Name)
-       .Set(x => x.Surname, updateAppUserDto.Surname);
+        .Set(x => x.Name, updateAppUserDto.Name)
+        .Set(x => x.Surname, updateAppUserDto.Surname)
+        .Set(x => x.Email, updateAppUserDto.Email)
+        .Set(x => x.PhoneNumber, updateAppUserDto.PhoneNumber)
+        .Set(x => x.Country, updateAppUserDto.Country)
+        .Set(x => x.City, updateAppUserDto.City)
+        .Set(x => x.ProfileImageUrl, updateAppUserDto.ProfileImageUrl)
+        .Set(x => x.IsActive, updateAppUserDto.IsActive);
 
-
-            var value = _mapper.Map<AppUser>(updateAppUserDto);
             await _appUserCollection.UpdateOneAsync(x => x.AppUserId == updateAppUserDto.AppUserId, update);
         }
     }
