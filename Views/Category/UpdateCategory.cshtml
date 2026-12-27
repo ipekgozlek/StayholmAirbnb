@@ -1,6 +1,6 @@
 ﻿@model GetByIdCategoryDto
 @{
-    ViewData["Title"] = "Yeni Kategori";
+    ViewData["Title"] = "Kategoriyi Düzenle";
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     // İlk açılışta (Model == null) varsayılanlar: Aktif + ilk ikon seçili.
@@ -379,9 +379,9 @@
                     <li><a href="#">Gösterge Paneli</a></li>
                     <li><a href="#">İlan Yönetimi</a></li>
                     <li><a asp-action="CategoryList">Kategoriler</a></li>
-                    <li><span aria-current="page">Yeni Kategori</span></li>
+                    <li><span aria-current="page">Kategoriyi Düzenle</span></li>
                 </ol>
-                <h1 class="page-title">Yeni Kategori</h1>
+                <h1 class="page-title">Kategoriyi Düzenle</h1>
                 <p class="page-subtitle">Misafir sitesindeki filtrelerde ve ilan oluşturma adımında görünecek yeni bir konaklama türü ekleyin.</p>
             </div>
             <div class="page-actions">
@@ -493,7 +493,7 @@
                         <div class="form-footer-actions">
                             <a asp-action="CategoryList" class="btn btn--secondary">İptal</a>
                             <button type="submit" class="btn btn--primary" id="submitBtn">
-                                <svg class="icon icon-sm"><use href="#i-check" /></svg>Kategoriyi Kaydet
+                                <svg class="icon icon-sm"><use href="#i-check" /></svg>Değişiklikleri Kaydet
                             </button>
                         </div>
                     </div>
