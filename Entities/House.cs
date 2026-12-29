@@ -11,9 +11,11 @@ namespace StayholmAirbnb.Entities
 
         public string Title { get; set; }
         public string Description { get; set; }
-        public string City { get; set; }
         public string District { get; set; }
+
+        [BsonRepresentation(BsonType.ObjectId)]
         public string CategoryId { get; set; }
+
         public decimal PricePerNight { get; set; }
         public int GuestCapacity { get; set; }
         public int BedroomCount { get; set; }
@@ -24,7 +26,8 @@ namespace StayholmAirbnb.Entities
         public List<string> ImageUrls { get; set; }
         public bool IsFeatured { get; set; }
         public bool IsActive { get; set; }
-        public DateTime CreatedDate { get; set; }
 
+        [BsonDateTimeOptions(Kind = DateTimeKind.Local)]
+        public DateTime CreatedDate { get; set; }
     }
 }
