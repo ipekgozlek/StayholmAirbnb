@@ -1,0 +1,308 @@
+@model List<StayholmAirbnb.Dtos.HouseDtos.ResultHouseDto>
+@{
+    ViewData["Title"] = "İlanlar";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var items = Model ?? new List<StayholmAirbnb.Dtos.HouseDtos.ResultHouseDto>();
+    var total = items.Count;
+    var activeCount = items.Count(x => x.IsActive);
+    var featuredCount = items.Count(x => x.IsFeatured);
+    var avgPrice = total == 0 ? 0 : items.Average(x => x.PricePerNight);
+    var categoryNames = items.Select(x => x.CategoryName).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().OrderBy(n => n).ToList();
+    var sek = new System.Globalization.CultureInfo("sv-SE");
+
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+}
+
+@functions {
+    static string FirstImage(List<string> urls) =>
+        urls?.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u)) ?? "";
+}
+
+@* Liste sayfası ortak stilleri (boş durum, bildirim, araç çubuğu) *@
+@await Component.InvokeAsync("_CategoryListStyleComponentPartial")
+
+<style>
+    .house { display: flex; align-items: center; gap: 12px; min-width: 0 }
+    .house__thumb { width: 64px; height: 46px; border-radius: 8px; flex: none; overflow: hidden; display: grid; place-items: center;
+                    background: var(--c-primary-50); color: var(--c-primary) }
+    .house__thumb img { width: 100%; height: 100%; object-fit: cover }
+    .house__title { display: block; font-weight: 600; color: var(--c-ink); max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .house__district { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--c-muted) }
+    .cap { display: inline-flex; gap: 10px; font-size: 13px; color: var(--c-text); white-space: nowrap }
+    .cap span { display: inline-flex; align-items: center; gap: 4px }
+    .price-cell b { color: var(--c-ink) }
+    .price-cell small { display: block; font-size: 12px; color: var(--c-muted) }
+    .rating { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap }
+    .rating .icon { color: var(--c-yellow) }
+    .rating small { color: var(--c-muted) }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px }
+    .muted { color: var(--c-muted) }
+    tr.is-passive .house__thumb { filter: grayscale(.8); opacity: .6 }
+</style>
+
+<main class="admin__main" id="main">
+    <div class="container">
+
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><a asp-controller="Dashboard" asp-action="Index">Gösterge Paneli</a></li>
+                    <li><span>İlan Yönetimi</span></li>
+                    <li><span aria-current="page">İlanlar</span></li>
+                </ol>
+                <h1 class="page-title">İlanlar <span class="count-pill">@total</span></h1>
+                <p class="page-subtitle">Stockholm'deki konaklama ilanlarını yönetin. Pasif ilanlar misafir sitesinde görünmez.</p>
+            </div>
+            <div class="page-actions">
+                <a asp-action="CreateHouse" class="btn btn--primary">
+                    <svg class="icon icon-sm"><use href="#i-plus" /></svg>Yeni İlan
+                </a>
+            </div>
+        </section>
+
+        <section class="stats" aria-label="İlan özeti">
+            <article class="stat">
+                <span class="stat__icon stat__icon--blue"><svg class="icon"><use href="#i-home" /></svg></span>
+                <div><p class="stat__label">Toplam İlan</p><p class="stat__value">@total</p></div>
+            </article>
+            <article class="stat">
+                <span class="stat__icon stat__icon--green"><svg class="icon"><use href="#i-check-circle" /></svg></span>
+                <div><p class="stat__label">Aktif</p><p class="stat__value">@activeCount<small>/ @total</small></p></div>
+            </article>
+            <article class="stat">
+                <span class="stat__icon stat__icon--yellow"><svg class="icon"><use href="#i-star" /></svg></span>
+                <div><p class="stat__label">Öne Çıkan</p><p class="stat__value">@featuredCount</p></div>
+            </article>
+            <article class="stat">
+                <span class="stat__icon stat__icon--gray"><svg class="icon"><use href="#i-coins" /></svg></span>
+                <div><p class="stat__label">Ort. Gecelik Fiyat</p><p class="stat__value">@avgPrice.ToString("N0", sek)<small> SEK</small></p></div>
+            </article>
+        </section>
+
+        <section class="card" aria-labelledby="listTitle">
+            <div class="card__header">
+                <div>
+                    <h2 class="card__title" id="listTitle">İlan Listesi</h2>
+                    <p class="card__header-meta">Kategori adı, Category koleksiyonundan ayrı bir sorguyla getirilir ($lookup kullanılmadan).</p>
+                </div>
+            </div>
+
+            @if (total == 0)
+            {
+                <div class="empty-state" style="border-top:1px solid var(--c-border)">
+                    <span class="empty-state__icon"><svg class="icon"><use href="#i-home" /></svg></span>
+                    <h3>Henüz ilan eklenmemiş</h3>
+                    <p>İlk konaklama ilanını ekleyin; misafir sitesinde bu ilanlar listelenecek.</p>
+                    <a asp-action="CreateHouse" class="btn btn--primary" style="margin-top:6px">
+                        <svg class="icon icon-sm"><use href="#i-plus" /></svg>İlk İlanı Ekle
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="list-toolbar" role="search">
+                    <div class="table-toolbar__search">
+                        <label for="filterSearch" class="sr-only">İlanlarda ara</label>
+                        <svg class="icon icon-sm"><use href="#i-search" /></svg>
+                        <input type="search" class="input" id="filterSearch" placeholder="İlan adı veya semt ara" autocomplete="off">
+                    </div>
+                    <label for="categoryFilter" class="sr-only">Kategori</label>
+                    <select class="select" id="categoryFilter" style="width:auto;min-width:180px">
+                        <option value="">Tüm kategoriler</option>
+                        @foreach (var name in categoryNames)
+                        {
+                            <option value="@name">@name</option>
+                        }
+                    </select>
+                    <div class="segmented" role="radiogroup" aria-label="Durum filtresi">
+                        <label><input type="radio" name="statusFilter" value="" checked><span>Tümü</span></label>
+                        <label><input type="radio" name="statusFilter" value="active"><span>Aktif</span></label>
+                        <label><input type="radio" name="statusFilter" value="passive"><span>Pasif</span></label>
+                    </div>
+                </div>
+
+                <p class="list-meta" id="listMeta"><b>@total</b> ilan gösteriliyor</p>
+
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th scope="col">İlan</th>
+                                <th scope="col">Kategori</th>
+                                <th scope="col" class="text-right">Gecelik</th>
+                                <th scope="col">Kapasite</th>
+                                <th scope="col">Puan</th>
+                                <th scope="col">Durum</th>
+                                <th scope="col" class="text-right">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            @foreach (var h in items)
+                            {
+                                var img = FirstImage(h.ImageUrls);
+                                <tr class="@(h.IsActive ? "" : "is-passive")" data-item
+                                    data-search="@($"{h.Title} {h.District}")"
+                                    data-category="@h.CategoryName"
+                                    data-status="@(h.IsActive ? "active" : "passive")">
+                                    <td>
+                                        <div class="house">
+                                            <span class="house__thumb" aria-hidden="true">
+                                                @if (img != "")
+                                                {
+                                                    <img src="@img" alt="" loading="lazy" onerror="this.remove()" />
+                                                }
+                                                else
+                                                {
+                                                    <svg class="icon"><use href="#i-image" /></svg>
+                                                }
+                                            </span>
+                                            <div style="min-width:0">
+                                                <span class="house__title" title="@h.Title">@h.Title</span>
+                                                <span class="house__district"><svg class="icon icon-xs"><use href="#i-pin" /></svg>@(string.IsNullOrWhiteSpace(h.District) ? "Semt yok" : h.District)</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge badge--outline">@h.CategoryName</span></td>
+                                    <td class="text-right price-cell"><b>@h.PricePerNight.ToString("N0", sek) SEK</b><small>/ gece</small></td>
+                                    <td>
+                                        <span class="cap">
+                                            <span title="Misafir"><svg class="icon icon-xs"><use href="#i-users" /></svg>@h.GuestCapacity</span>
+                                            <span title="Yatak odası">🛏 @h.BedroomCount</span>
+                                            <span title="Banyo">🛁 @h.BathroomCount</span>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if (h.ReviewCount > 0)
+                                        {
+                                            <span class="rating"><svg class="icon icon-xs"><use href="#i-star" /></svg><b>@h.Rating.ToString("0.0")</b><small>(@h.ReviewCount)</small></span>
+                                        }
+                                        else
+                                        {
+                                            <span class="muted">Yorum yok</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="badges">
+                                            @if (h.IsActive)
+                                            {
+                                                <span class="badge badge--dot badge--success">Aktif</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge--dot badge--neutral">Pasif</span>
+                                            }
+                                            @if (h.IsFeatured)
+                                            {
+                                                <span class="badge badge--warning">Öne çıkan</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td class="text-right">
+                                        <div class="row-actions">
+                                            <a asp-action="UpdateHouse" asp-route-id="@h.HouseId" class="action-btn" aria-label="@h.Title düzenle" title="Düzenle">
+                                                <svg class="icon icon-sm"><use href="#i-edit" /></svg>
+                                            </a>
+                                            <button type="button" class="action-btn action-btn--danger" data-delete data-id="@h.HouseId" data-name="@h.Title" aria-label="@h.Title sil" title="Sil">
+                                                <svg class="icon icon-sm"><use href="#i-trash" /></svg>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                            <tr class="table-empty" id="tableEmpty" hidden>
+                                <td colspan="7"><b>İlan bulunamadı</b>Arama veya filtre kriterlerini değiştirerek tekrar deneyin.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+    </div>
+</main>
+
+<!-- Silme onayı: DeleteHouse action'ına POST ile "id" gönderir -->
+<dialog class="modal modal--sm" id="deleteModal" aria-labelledby="deleteTitle">
+    <form asp-action="DeleteHouse" method="post" class="modal__form">
+        <input type="hidden" name="id" id="deleteId" />
+        <div class="modal__header">
+            <div>
+                <h2 class="modal__title" id="deleteTitle">İlanı sil</h2>
+                <p class="modal__subtitle">Bu işlem geri alınamaz.</p>
+            </div>
+            <button type="button" class="icon-btn" data-close aria-label="Kapat"><svg class="icon"><use href="#i-x" /></svg></button>
+        </div>
+        <div class="modal__body">
+            <div class="alert alert--danger">
+                <svg class="icon"><use href="#i-alert" /></svg>
+                <div><b id="deleteName"></b> ilanı kalıcı olarak silinecek. Yalnızca yayından kaldırmak istiyorsanız ilanı <b>Pasif</b> yapmayı tercih edin.</div>
+            </div>
+        </div>
+        <div class="modal__footer">
+            <button type="button" class="btn btn--secondary" data-close>Vazgeç</button>
+            <button type="submit" class="btn btn--danger">
+                <svg class="icon icon-sm"><use href="#i-trash" /></svg>Evet, sil
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<div class="page-toast @(errorMessage != null ? "is-error" : "")" id="pageToast" role="status" aria-live="polite">
+    <svg class="icon"><use href="#@(errorMessage != null ? "i-alert" : "i-check-circle")" /></svg>
+    <span id="pageToastText">@(errorMessage ?? successMessage)</span>
+</div>
+
+<script>
+    (() => {
+        "use strict";
+
+        const toast = document.getElementById("pageToast");
+        const toastText = document.getElementById("pageToastText");
+        if (toastText.textContent.trim()) {
+            toast.classList.add("is-visible");
+            setTimeout(() => toast.classList.remove("is-visible"), 3500);
+        }
+
+        const modal = document.getElementById("deleteModal");
+        document.addEventListener("click", (e) => {
+            const del = e.target.closest("[data-delete]");
+            if (del) {
+                document.getElementById("deleteId").value = del.dataset.id;
+                document.getElementById("deleteName").textContent = `“${del.dataset.name}”`;
+                modal.showModal();
+                return;
+            }
+            if (e.target.closest("[data-close]")) modal.close();
+        });
+        modal.addEventListener("click", (e) => { if (e.target === modal) modal.close(); });
+
+        const tableBody = document.getElementById("tableBody");
+        if (!tableBody) return;
+
+        const rows = [...tableBody.querySelectorAll("tr[data-item]")];
+        const search = document.getElementById("filterSearch");
+        const category = document.getElementById("categoryFilter");
+        const norm = (s) => (s || "").toLocaleLowerCase("tr");
+
+        const apply = () => {
+            const q = norm(search.value.trim());
+            const cat = category.value;
+            const status = document.querySelector('input[name="statusFilter"]:checked').value;
+            let visible = 0;
+            rows.forEach((r) => {
+                const ok = (!status || r.dataset.status === status)
+                        && (!cat || r.dataset.category === cat)
+                        && (!q || norm(r.dataset.search).includes(q));
+                r.hidden = !ok;
+                if (ok) visible++;
+            });
+            document.getElementById("tableEmpty").hidden = visible > 0;
+            document.getElementById("listMeta").innerHTML = `<b>${visible}</b> ilan gösteriliyor`;
+        };
+        search.addEventListener("input", apply);
+        category.addEventListener("change", apply);
+        document.querySelectorAll('input[name="statusFilter"]').forEach((r) => r.addEventListener("change", apply));
+    })();
+</script>
