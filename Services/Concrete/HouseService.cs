@@ -52,6 +52,12 @@ namespace StayholmAirbnb.Services.Concrete
         public async Task CreateHouseAsync(CreateHouseDto createHouseDto)
         {
             var house = _mapper.Map<House>(createHouseDto);
+            house.ImageUrls = (createHouseDto.ImageUrls ?? new List<string>()).Where(url => !string.IsNullOrWhiteSpace(url)).ToList();
+            house.Amenities = createHouseDto.Amenities ?? new List<string>();
+            house.Rating = 0;
+            house.ReviewCount = 0;
+            house.CreatedDate = DateTime.Now;
+
             await _houseCollection.InsertOneAsync(house);
         }
         public async Task DeleteHouseAsync(string id)
