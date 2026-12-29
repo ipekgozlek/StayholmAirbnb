@@ -1,0 +1,309 @@
+@model StayholmAirbnb.Dtos.HouseDtos.CreateHouseDto
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using StayholmAirbnb.Constants
+@{
+    ViewData["Title"] = "Yeni İlan";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    // Kategoriler veritabanından gelir (controller ViewBag.Categories'e koyar)
+    var categories = ViewBag.Categories as List<SelectListItem> ?? new List<SelectListItem>();
+
+    // Form ilk açıldığında varsayılanlar
+    var isActive = Model?.IsActive ?? true;
+    var selectedAmenities = Model?.Amenities ?? new List<string>();
+    var imageUrls = Model?.ImageUrls ?? new List<string>();
+}
+
+<style>
+    .house-form { max-width: 980px }
+    .house-form .card { margin-bottom: 18px }
+    .house-form .card__body { padding: 22px }
+    .section-head { display: flex; align-items: center; gap: 12px }
+    .section-step { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none;
+                    background: var(--c-primary-50); color: var(--c-primary); font-weight: 700; font-size: 13px }
+    .section-desc { margin: 2px 0 0; font-size: 13px; color: var(--c-muted) }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px }
+    .req { color: var(--c-red); margin-left: 2px }
+    .input-suffix { position: relative }
+    .input-suffix .input { padding-right: 52px }
+    .input-suffix span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--c-muted); font-weight: 600 }
+
+    .img-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px }
+    .img-slot { display: flex; flex-direction: column; gap: 8px }
+    .img-slot__preview { height: 140px; border-radius: 10px; border: 1px dashed var(--c-border); background: var(--c-bg);
+                         display: grid; place-items: center; overflow: hidden; color: var(--c-faint); font-size: 13px }
+    .img-slot__preview img { width: 100%; height: 100%; object-fit: cover }
+    .img-slot__label { font-size: 12.5px; font-weight: 600; color: var(--c-text) }
+
+    .amenities { display: flex; flex-wrap: wrap; gap: 8px }
+    .amenity { position: relative }
+    .amenity input { position: absolute; opacity: 0; pointer-events: none }
+    .amenity span { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px;
+                    border: 1px solid var(--c-border); background: var(--c-surface); font-size: 13.5px; cursor: pointer; user-select: none }
+    .amenity input:checked + span { border-color: var(--c-primary); background: var(--c-primary-50); color: var(--c-primary); font-weight: 600 }
+    .amenity input:focus-visible + span { outline: 2px solid var(--c-primary); outline-offset: 2px }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--c-border-soft) }
+    .toggle-row:first-child { border-top: 0; padding-top: 0 }
+    .toggle-row b { display: block; color: var(--c-ink) }
+    .toggle-row small { color: var(--c-muted) }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c-faint) }
+    .dot--on { background: var(--c-green) }
+    .form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 40px }
+
+    @@media (max-width: 760px) {
+        .form-grid-3, .img-grid { grid-template-columns: 1fr }
+    }
+</style>
+
+<main class="admin__main" id="main">
+    <div class="container">
+
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><a asp-controller="Dashboard" asp-action="Index">Gösterge Paneli</a></li>
+                    <li><a asp-action="HouseList">İlanlar</a></li>
+                    <li><span aria-current="page">Yeni İlan</span></li>
+                </ol>
+                <h1 class="page-title">Yeni İlan</h1>
+                <p class="page-subtitle">Puan, yorum sayısı ve kayıt tarihi sunucu tarafından otomatik atanır.</p>
+            </div>
+            <div class="page-actions">
+                <a asp-action="HouseList" class="btn btn--secondary">
+                    <svg class="icon icon-sm"><use href="#i-chevron-left" /></svg>Listeye Dön
+                </a>
+            </div>
+        </section>
+
+        @if (categories.Count == 0)
+        {
+            <div class="alert alert--danger" style="margin-bottom:18px" role="alert">
+                <svg class="icon"><use href="#i-alert" /></svg>
+                <div>
+                    <b>Aktif kategori bulunamadı.</b> İlan eklemeden önce en az bir aktif kategori oluşturun.
+                    <a asp-controller="Category" asp-action="CreateCategory">Kategori ekle →</a>
+                </div>
+            </div>
+        }
+
+        <form asp-action="CreateHouse" method="post" class="house-form" id="houseForm">
+
+            <!-- 1. Temel bilgiler -->
+            <section class="card">
+                <div class="card__header">
+                    <div class="section-head">
+                        <span class="section-step">01</span>
+                        <div>
+                            <h2 class="card__title">Temel Bilgiler</h2>
+                            <p class="section-desc">Misafirlerin ilk göreceği başlık ve açıklama.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <div class="form-grid">
+                        <div class="field span-2">
+                            <label asp-for="Title" class="field__label">İlan Başlığı<span class="req">*</span></label>
+                            <input asp-for="Title" class="input" maxlength="80" required autocomplete="off" placeholder="Örn. Södermalm'da Işıklı Daire" />
+                        </div>
+
+                        <div class="field">
+                            <label asp-for="CategoryId" class="field__label">Kategori<span class="req">*</span></label>
+                            <select asp-for="CategoryId" asp-items="categories" class="select" required>
+                                <option value="">Kategori seçin</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label asp-for="District" class="field__label">Semt<span class="req">*</span></label>
+                            <select asp-for="District" class="select" required>
+                                <option value="">Semt seçin</option>
+                                @foreach (var district in HouseOptions.Districts)
+                                {
+                                    <option value="@district" selected="@(Model?.District == district)">@district</option>
+                                }
+                            </select>
+                            <span class="field__hint">Tüm ilanlar Stockholm'dedir.</span>
+                        </div>
+
+                        <div class="field span-2">
+                            <label asp-for="Description" class="field__label">Açıklama</label>
+                            <textarea asp-for="Description" class="textarea" rows="4" maxlength="1500" placeholder="Evin öne çıkan özellikleri, ulaşım, çevre..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Fiyat ve kapasite -->
+            <section class="card">
+                <div class="card__header">
+                    <div class="section-head">
+                        <span class="section-step">02</span>
+                        <div>
+                            <h2 class="card__title">Fiyat ve Kapasite</h2>
+                            <p class="section-desc">Rezervasyon toplam tutarı bu gecelik fiyattan hesaplanır.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <div class="form-grid" style="margin-bottom:16px">
+                        <div class="field">
+                            <label asp-for="PricePerNight" class="field__label">Gecelik Fiyat<span class="req">*</span></label>
+                            <div class="input-suffix">
+                                <input asp-for="PricePerNight" type="number" class="input" min="1" step="1" required
+                                       value="@(Model == null || Model.PricePerNight == 0 ? "" : Model.PricePerNight.ToString("0"))" placeholder="1450" />
+                                <span>SEK</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-grid-3">
+                        <div class="field">
+                            <label asp-for="GuestCapacity" class="field__label">Misafir Kapasitesi<span class="req">*</span></label>
+                            <input asp-for="GuestCapacity" type="number" class="input" min="1" max="20" required value="@(Model?.GuestCapacity > 0 ? Model.GuestCapacity : 2)" />
+                        </div>
+                        <div class="field">
+                            <label asp-for="BedroomCount" class="field__label">Yatak Odası</label>
+                            <input asp-for="BedroomCount" type="number" class="input" min="0" max="20" value="@(Model?.BedroomCount ?? 1)" />
+                        </div>
+                        <div class="field">
+                            <label asp-for="BathroomCount" class="field__label">Banyo</label>
+                            <input asp-for="BathroomCount" type="number" class="input" min="0" max="20" value="@(Model?.BathroomCount ?? 1)" />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Fotoğraflar -->
+            <section class="card">
+                <div class="card__header">
+                    <div class="section-head">
+                        <span class="section-step">03</span>
+                        <div>
+                            <h2 class="card__title">Fotoğraflar</h2>
+                            <p class="section-desc">En fazla 4 görsel bağlantısı. İlk görsel kapak fotoğrafı olur. Boş bıraktıklarınız kaydedilmez.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <div class="img-grid">
+                        @for (var i = 0; i < 4; i++)
+                        {
+                            var url = i < imageUrls.Count ? imageUrls[i] : "";
+                            <div class="img-slot">
+                                <span class="img-slot__label">@(i == 0 ? "Kapak fotoğrafı" : $"Galeri {i}")</span>
+                                <div class="img-slot__preview" data-preview>
+                                    @if (!string.IsNullOrWhiteSpace(url))
+                                    {
+                                        <img src="@url" alt="" />
+                                    }
+                                    else
+                                    {
+                                        <span>Önizleme</span>
+                                    }
+                                </div>
+                                <input type="url" name="ImageUrls" class="input" value="@url" placeholder="https://..." autocomplete="off" data-image-input />
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Olanaklar -->
+            <section class="card">
+                <div class="card__header">
+                    <div class="section-head">
+                        <span class="section-step">04</span>
+                        <div>
+                            <h2 class="card__title">Olanaklar</h2>
+                            <p class="section-desc">Seçtikleriniz ilan detayında listelenir. <b id="amenityCount">@selectedAmenities.Count</b> seçili.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <div class="amenities">
+                        @foreach (var amenity in HouseOptions.Amenities)
+                        {
+                            <label class="amenity">
+                                <input type="checkbox" name="Amenities" value="@amenity" checked="@selectedAmenities.Contains(amenity)" data-amenity />
+                                <span>@amenity</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. Yayın -->
+            <section class="card">
+                <div class="card__header">
+                    <div class="section-head">
+                        <span class="section-step">05</span>
+                        <div>
+                            <h2 class="card__title">Yayın Ayarları</h2>
+                            <p class="section-desc">Pasif ilanlar misafir sitesinde görünmez.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <div class="toggle-row">
+                        <div><b>Durum</b><small>İlan misafir sitesinde listelensin mi?</small></div>
+                        <div class="segmented" role="radiogroup" aria-label="Durum">
+                            <label>
+                                <input type="radio" name="IsActive" value="true" checked="@isActive" />
+                                <span><i class="dot dot--on"></i>Aktif</span>
+                            </label>
+                            <label>
+                                <input type="radio" name="IsActive" value="false" checked="@(!isActive)" />
+                                <span><i class="dot"></i>Pasif</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="toggle-row">
+                        <div><b>Öne çıkan</b><small>Ana sayfadaki "Sizin için seçtiklerimiz" alanında gösterilir.</small></div>
+                        <label class="checkbox">
+                            <input asp-for="IsFeatured" type="checkbox" />
+                            <span>Öne çıkar</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <div class="form-actions">
+                <a asp-action="HouseList" class="btn btn--secondary">İptal</a>
+                <button type="submit" class="btn btn--primary">
+                    <svg class="icon icon-sm"><use href="#i-check" /></svg>İlanı Kaydet
+                </button>
+            </div>
+        </form>
+
+    </div>
+</main>
+
+<script>
+    (() => {
+        "use strict";
+
+        // Görsel bağlantısı yazılınca önizlemeyi güncelle
+        document.querySelectorAll("[data-image-input]").forEach((input) => {
+            const preview = input.closest(".img-slot").querySelector("[data-preview]");
+            const render = () => {
+                const url = input.value.trim();
+                preview.innerHTML = "";
+                if (!url) { preview.innerHTML = "<span>Önizleme</span>"; return; }
+                const img = new Image();
+                img.alt = "";
+                img.onerror = () => { preview.innerHTML = "<span>Görsel yüklenemedi</span>"; };
+                img.src = url;
+                preview.appendChild(img);
+            };
+            input.addEventListener("change", render);
+            input.addEventListener("blur", render);
+        });
+
+        // Seçili olanak sayısı
+        const count = document.getElementById("amenityCount");
+        const boxes = document.querySelectorAll("[data-amenity]");
+        boxes.forEach((b) => b.addEventListener("change", () => {
+            count.textContent = [...boxes].filter((x) => x.checked).length;
+        }));
+    })();
+</script>
